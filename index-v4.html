@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Портал RPD</title>
+<style>
+  :root {
+    --bg: #081122;
+    --bg-card: #0F1E3A;
+    --bg-card-alt: #14274A;
+    --border: #254173;
+    --text: #E9F1FC;
+    --muted: #9FB5D6;
+    --accent: #6CA2E8;
+    --ok: #58C496;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(180deg, #060D1B 0%, #0B172E 45%, #081122 100%);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(4, 9, 20, 0.78);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    max-width: 480px;
+    background: linear-gradient(155deg, #13284D 0%, #0D1B35 100%);
+    border: 1px solid #3C67AD;
+    border-radius: 16px;
+    padding: 28px 26px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+    transform: translateX(-110vw);
+    opacity: 0;
+    transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+  }
+  .modal-backdrop.open .modal {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  .modal-tag {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(108, 162, 232, 0.14);
+    border: 1px solid rgba(108, 162, 232, 0.36);
+    border-radius: 999px;
+    padding: 3px 11px;
+    margin-bottom: 10px;
+  }
+  .modal h2 {
+    border: none;
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: 23px;
+    color: #FFFFFF;
+  }
+  .modal p {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .ink-imprint {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 148px;
+    height: 148px;
+    margin: 4px 0 18px;
+    border-radius: 50%;
+    border: 3px double rgba(124, 179, 250, 0.9);
+    box-shadow: inset 0 0 0 4px rgba(124, 179, 250, 0.28), 0 0 18px rgba(108, 162, 232, 0.22);
+    color: #9CC6FF;
+    text-align: center;
+    transform: rotate(-10deg) scale(0.96);
+    opacity: 0;
+  }
+  .modal-backdrop.open .ink-imprint {
+    animation: imprintReveal 0.4s ease 1.15s forwards;
+  }
+  .ink-imprint .ring-top {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #82B2F2;
+  }
+  .ink-imprint .ring-main {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: #D8E9FF;
+    line-height: 1.15;
+    margin: 4px 0;
+  }
+  .ink-imprint .ring-name {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #B4D4FF;
+    border-top: 1px solid rgba(124, 179, 250, 0.45);
+    padding-top: 4px;
+    width: 82%;
+  }
+  .stamper-tool {
+    position: absolute;
+    left: 26px;
+    bottom: 78px;
+    width: 148px;
+    height: 148px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    opacity: 0;
+  }
+  .modal-backdrop.open .stamper-tool {
+    animation: stampAction 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
+  }
+  .stamper-knob {
+    width: 34px;
+    height: 30px;
+    border-radius: 50% 50% 42% 42%;
+    background: linear-gradient(180deg, #4B79BD 0%, #1F3D6E 100%);
+    border: 2px solid #8BB8F5;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  }
+  .stamper-neck {
+    width: 16px;
+    height: 24px;
+    background: linear-gradient(90deg, #1B3560 0%, #3F6EB3 50%, #1B3560 100%);
+    border-left: 1px solid #76A7EB;
+    border-right: 1px solid #76A7EB;
+  }
+  .stamper-base {
+    width: 116px;
+    height: 22px;
+    border-radius: 8px 8px 4px 4px;
+    background: linear-gradient(180deg, #2D5591 0%, #13284B 100%);
+    border: 2px solid #8BB8F5;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6);
+  }
+  @keyframes stampAction {
+    0% {
+      opacity: 0;
+      transform: translateY(-145px) scale(1.16);
+    }
+    24% {
+      opacity: 1;
+      transform: translateY(-78px) scale(1.08);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(-10px) scale(0.96);
+    }
+    54% {
+      opacity: 1;
+      transform: translateY(-10px) scale(0.96);
+    }
+    74% {
+      opacity: 1;
+      transform: translateY(-96px) scale(1.08);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-165px) scale(1.12);
+    }
+  }
+  @keyframes imprintReveal {
+    0% {
+      opacity: 0;
+      transform: rotate(-10deg) scale(1.06);
+    }
+    100% {
+      opacity: 0.96;
+      transform: rotate(-10deg) scale(1);
+    }
+  }
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .modal-btn {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .modal-btn-primary {
+    background: var(--accent);
+    color: #081122;
+    border-color: #8CB8F2;
+  }
+  .modal-btn-primary:hover {
+    background: #8CB8F2;
+  }
+  .modal-btn-secondary {
+    background: var(--bg-card-alt);
+    color: var(--text);
+  }
+  .modal-btn-secondary:hover {
+    border-color: var(--accent);
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px 18px 56px;
+  }
+  header {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 26px;
+    margin-bottom: 18px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(108, 162, 232, 0.12);
+    border: 1px solid rgba(108, 162, 232, 0.35);
+    border-radius: 999px;
+    padding: 4px 12px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-bottom: 8px;
+  }
+  .lead {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 720px;
+  }
+  .discord-btn {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #081122;
+    background: var(--accent);
+    border: 1px solid #8CB8F2;
+    border-radius: 9px;
+    text-decoration: none;
+  }
+  .discord-btn:hover {
+    background: #8CB8F2;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  nav a {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 13px;
+  }
+  nav a:hover {
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+  section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 26px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: #FFFFFF;
+  }
+  h3 {
+    font-size: 15px;
+    color: var(--accent);
+    margin: 16px 0 6px;
+  }
+  h3:first-of-type {
+    margin-top: 4px;
+  }
+  p, li {
+    font-size: 14.5px;
+    color: var(--text);
+  }
+  ul, ol {
+    padding-left: 20px;
+    margin-top: 6px;
+  }
+  li {
+    margin-bottom: 5px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    background: #091326;
+    color: #B8D4FA;
+    border: 1px solid #1E355E;
+    border-radius: 5px;
+    padding: 1px 6px;
+  }
+  .notice {
+    background: #0B1830;
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .card {
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card .title {
+    font-weight: 600;
+    font-size: 14.5px;
+    color: #FFFFFF;
+    margin-bottom: 4px;
+  }
+  .card p {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  details {
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    margin-bottom: 8px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    color: #FFFFFF;
+  }
+  details p {
+    margin-top: 8px;
+    font-size: 13.5px;
+    color: var(--ok);
+  }
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .filter-btn {
+    background: var(--bg-card-alt);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .filter-btn.active {
+    background: rgba(108, 162, 232, 0.18);
+    color: #FFFFFF;
+    border-color: var(--accent);
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding-top: 10px;
+  }
+  footer strong {
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+  <div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="modal">
+      <div class="modal-tag">RPD · Официальный портал</div>
+      <h2 id="welcomeTitle">Добро пожаловать в RPD</h2>
+      <p>
+        Здесь собраны порядок приёма без автоматической анкеты при входе, полный устав на 8 глав, сетка из 6 ступеней и билеты базового экзамена (1–9).
+      </p>
+      <div class="ink-imprint" aria-label="Оттиск печати RPD Sam Kovalsky">
+        <span class="ring-top">УТВЕРЖДЕНО</span>
+        <span class="ring-main">RPD</span>
+        <span class="ring-name">Sam Kovalsky</span>
+      </div>
+      <div class="stamper-tool" aria-hidden="true">
+        <div class="stamper-knob"></div>
+        <div class="stamper-neck"></div>
+        <div class="stamper-base"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-primary" id="closeWelcome" type="button">Открыть портал</button>
+        <a class="modal-btn modal-btn-secondary" href="https://discord.gg/RcEQFkhJS" target="_blank" rel="noopener noreferrer">Перейти в Discord</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div class="badge">Официальный справочник · Статус: Действует</div>
+      <h1>Портал RPD</h1>
+      <p class="lead">
+        Единая страница с порядком приёма, полным уставом, сеткой из 6 ступеней, картой разделов Discord и билетами базового экзамена (БЭ).
+      </p>
+      <a class="discord-btn" href="https://discord.gg/RcEQFkhJS" target="_blank" rel="noopener noreferrer">Открыть Discord RPD RSRP</a>
+      <nav>
+        <a href="#admission">Порядок приёма</a>
+        <a href="#channels">Разделы сервера</a>
+        <a href="#ranks">6 ступеней</a>
+        <a href="#charter">Устав RPD</a>
+        <a href="#exam">Базовый экзамен (БЭ)</a>
+      </nav>
+    </header>
+
+    <section id="admission">
+      <h2>Порядок приёма</h2>
+      <div class="notice">
+        При входе на сервер анкета автоматически не открывается. Обращение подаётся только в период открытого набора.
+      </div>
+      <ol>
+        <li>Прочитайте материалы в каналах <code>#правила-сервера</code> и <code>#устав-rpd</code>.</li>
+        <li>Проверьте статус набора в канале <code>#объявления</code>.</li>
+        <li>При открытом наборе изучите <code>#условия-вступления</code> и оставьте короткое обращение в <code>#подача-обращений</code> (ник, удобное время для связи и краткая цель).</li>
+        <li>Дождитесь отметки о результате первичной проверки в <code>#статусы-кандидатов</code>.</li>
+      </ol>
+      <a class="discord-btn" href="https://discord.gg/RcEQFkhJS" target="_blank" rel="noopener noreferrer">Перейти в Discord RPD RSRP</a>
+    </section>
+
+    <section id="channels">
+      <h2>Разделы сервера Discord</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="title">01 · КАНЦЕЛЯРИЯ RPD</div>
+          <p><code>#портал-rpd</code>, <code>#приказы-и-регламент</code>, <code>#устав-rpd</code>, <code>#правила-сервера</code>, <code>#объявления</code>, <code>#навигация-и-реестр</code></p>
+        </div>
+        <div class="card">
+          <div class="title">02 · ПРИЁМНАЯ И ОТБОР</div>
+          <p><code>#условия-вступления</code>, <code>#подача-обращений</code>, <code>#статусы-кандидатов</code></p>
+        </div>
+        <div class="card">
+          <div class="title">03 · СЛУЖЕБНЫЙ КОНТУР</div>
+          <p><code>#общий-канал</code>, <code>#сводки-и-рапорты</code>, <code>#учебные-материалы</code>, <code>#архив-документов</code>, <code>#журнал-действий</code></p>
+        </div>
+        <div class="card">
+          <div class="title">04 · ГОЛОСОВАЯ СВЯЗЬ</div>
+          <p>Дежурная комната, Брифинг-зал, Кабинет руководства, Ожидание</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="ranks">
+      <h2>Реестр 6 ступеней</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="title">Ступень 1</div>
+          <p>Знакомство с сервером, уставом и правилами. Переход на 2: сдать базовый экзамен (минимум 7 из 9).</p>
+        </div>
+        <div class="card">
+          <div class="title">Ступень 2</div>
+          <p>Первые дежурства и базовые сводки в <code>#сводки-и-рапорты</code>. Переход на 3: 3 принятые сводки и проверка связи.</p>
+        </div>
+        <div class="card">
+          <div class="title">Ступень 3</div>
+          <p>Самостоятельная работа в служебном контуре. Переход на 4: 5 принятых сводок и разбор 2 ситуаций.</p>
+        </div>
+        <div class="card">
+          <div class="title">Ступень 4</div>
+          <p>Помощь новичкам и подготовка к базовому экзамену. Переход на 5: провести 2 пробных опроса под контролем.</p>
+        </div>
+        <div class="card">
+          <div class="title">Ступень 5</div>
+          <p>Приём базового экзамена и разбор обращений кандидатов. Переход на 6: решение руководства RPD по итогам работы.</p>
+        </div>
+        <div class="card">
+          <div class="title">Ступень 6</div>
+          <p>Руководство RPD: выпуск приказов, обновление устава, контроль реестра и архива документов.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="charter">
+      <h2>Устав RPD</h2>
+
+      <h3>Глава 1. Зачем нужен этот устав</h3>
+      <ul>
+        <li>1.1. Устав помогает всем понимать простые правила работы: как мы общаемся, как растём по ступеням и как решаем споры.</li>
+        <li>1.2. Правила одинаковы для всех — от новичка на первой ступени до руководства на шестой.</li>
+        <li>1.3. Основной документ хранится в <code>#устав-rpd</code>, а отдельные изменения и решения выходят в <code>#приказы-и-регламент</code>.</li>
+      </ul>
+
+      <h3>Глава 2. Приём в RPD</h3>
+      <ul>
+        <li>2.1. При входе на сервер анкета автоматически не открывается.</li>
+        <li>2.2. Сначала человек читает <code>#правила-сервера</code> и <code>#условия-вступления</code>.</li>
+        <li>2.3. Когда набор открыт (об этом пишут в <code>#объявления</code>), кандидат оставляет короткое обращение в <code>#подача-обращений</code>.</li>
+        <li>2.4. После спокойной проверки и короткой беседы принимается решение, и итог появляется в <code>#статусы-кандидатов</code>.</li>
+      </ul>
+
+      <h3>Глава 3. Общение и уважение</h3>
+      <ul>
+        <li>3.1. Говорим и пишем спокойно, вежливо и без насмешек.</li>
+        <li>3.2. Не переходим на личности, не спорим ради спора и не перебиваем в голосовых комнатах.</li>
+        <li>3.3. Если что-то непонятно, лучше сразу спросить старшего коллегу или заглянуть в <code>#учебные-материалы</code> — за вопросы не наказывают.</li>
+        <li>3.4. Личные дела, переписки и внутренние документы нельзя выносить за пределы сервера без разрешения руководства.</li>
+      </ul>
+
+      <h3>Глава 4. Порядок в каналах</h3>
+      <ul>
+        <li>4.1. У каждого канала своя задача: устав — в <code>#устав-rpd</code>, новости — в <code>#объявления</code>, отчёты — в <code>#сводки-и-рапорты</code>, обычные разговоры — в <code>#общий-канал</code>.</li>
+        <li>4.2. Не засоряем рабочие каналы картинками не по теме и повторами.</li>
+        <li>4.3. В голосовой комнате Ожидание ждут приглашения, а рабочие вопросы обсуждают в Дежурной комнате и Брифинг-зале.</li>
+      </ul>
+
+      <h3>Глава 5. Шесть ступеней и рост</h3>
+      <ul>
+        <li>5.1. В RPD действуют 6 ступеней: от знакомства с сервером на первой до руководства и ведения архива на шестой.</li>
+        <li>5.2. Переход выше идёт без лишней бюрократии: достаточно спокойно выполнить задачи своей ступени и получить отметку проверяющего.</li>
+        <li>5.3. Если нужно сделать паузу из-за учёбы или личных дел, просто предупреди старшего — место и ступень сохранятся.</li>
+      </ul>
+
+      <h3>Глава 6. Что запрещено</h3>
+      <ul>
+        <li>6.1. Оскорбления, травля, угрозы и провокации в любом виде.</li>
+        <li>6.2. Реклама сторонних серверов и рассылка спама.</li>
+        <li>6.3. Подделка отчётов, подсказки на базовом экзамене и попытки выдать себя за сотрудника другой ступени.</li>
+        <li>6.4. Публикация приказов и изменение ролей без нужного допуска.</li>
+      </ul>
+
+      <h3>Глава 7. Как решаются нарушения</h3>
+      <ul>
+        <li>7.1. За мелкую ошибку сначала просто подсказывают и просят исправить.</li>
+        <li>7.2. Если нарушение повторяется, меры идут по порядку: устное замечание, предупреждение в <code>#журнал-действий</code>, выговор, понижение ступени, исключение из RPD.</li>
+        <li>7.3. Грубые нарушения (слив переписок, травля, подделка документов) разбирает руководство сразу, без промежуточных шагов.</li>
+        <li>7.4. Любое решение можно спокойно обсудить с руководством и попросить пересмотреть его, если появились новые факты.</li>
+      </ul>
+
+      <h3>Глава 8. Заключение</h3>
+      <ul>
+        <li>8.1. Устав действует с момента публикации в <code>#устав-rpd</code>.</li>
+        <li>8.2. Старые версии переносятся в <code>#архив-документов</code> с датой замены.</li>
+      </ul>
+    </section>
+
+    <section id="exam">
+      <h2>Базовый экзамен (БЭ) · Билеты 1–9</h2>
+      <div class="notice">
+        3 блока (4 + 3 + 2), время — до 15 минут без подсказок. Зачёт: от 7 из 9 верных ответов. Пересдача при 5–6 через 24 часа. Для проведения в Minecraft используется скрипт <code>rpd_be.ahk</code> (<code>F9</code> старт, <code>Ctrl + 1–9</code> вопросы, <code>F10</code> зачёт, <code>F12</code> пересдача/незачёт).
+      </div>
+
+      <div class="filter-row">
+        <button class="filter-btn active" type="button" data-block="all">Все вопросы (9)</button>
+        <button class="filter-btn" type="button" data-block="1">Блок 1 · Устав (4)</button>
+        <button class="filter-btn" type="button" data-block="2">Блок 2 · Связь (3)</button>
+        <button class="filter-btn" type="button" data-block="3">Блок 3 · Ситуации (2)</button>
+      </div>
+
+      <details data-block="1">
+        <summary>1. Где хранится основной устав, а где выходят изменения?</summary>
+        <p>Ответ: основной — в #устав-rpd, изменения — в #приказы-и-регламент.</p>
+      </details>
+      <details data-block="1">
+        <summary>2. Выдаётся ли анкета автоматически при входе на сервер?</summary>
+        <p>Ответ: нет, обращение подаётся в #подача-обращений при открытом наборе.</p>
+      </details>
+      <details data-block="1">
+        <summary>3. Что делать, если нужна пауза из-за учёбы или личных дел?</summary>
+        <p>Ответ: заранее предупредить старшего — ступень сохранится.</p>
+      </details>
+      <details data-block="1">
+        <summary>4. Что следует за мелкой ошибкой в первый раз?</summary>
+        <p>Ответ: подсказка и просьба исправить, без немедленного наказания.</p>
+      </details>
+      <details data-block="2">
+        <summary>5. Куда отправляют отчёты и текущие сводки?</summary>
+        <p>Ответ: в #сводки-и-рапорты.</p>
+      </details>
+      <details data-block="2">
+        <summary>6. В какой голосовой комнате ждут приглашения?</summary>
+        <p>Ответ: в комнате Ожидание.</p>
+      </details>
+      <details data-block="2">
+        <summary>7. Куда переносят старые и заменённые документы?</summary>
+        <p>Ответ: в #архив-документов с датой замены.</p>
+      </details>
+      <details data-block="3">
+        <summary>8. Новичок не понял пункт устава и спрашивает в общем чате. Ваши действия?</summary>
+        <p>Ответ: спокойно объяснить и подсказать нужный раздел #устав-rpd.</p>
+      </details>
+      <details data-block="3">
+        <summary>9. В личке просят переслать закрытую сводку из служебного канала. Ваши действия?</summary>
+        <p>Ответ: отказать и сообщить руководству RPD.</p>
+      </details>
+    </section>
+
+    <footer>
+      Утвердил: <strong>Sam Kovalsky</strong> · Портал RPD
+    </footer>
+  </div>
+
+  <script>
+    const modal = document.getElementById("welcomeModal");
+    const closeBtn = document.getElementById("closeWelcome");
+
+    window.addEventListener("DOMContentLoaded", () => {
+      setTimeout(() => modal.classList.add("open"), 150);
+    });
+
+    closeBtn.addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("open");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") modal.classList.remove("open");
+    });
+
+    const buttons = document.querySelectorAll(".filter-btn");
+    const items = document.querySelectorAll("#exam details");
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const block = btn.dataset.block;
+        buttons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        items.forEach((item) => {
+          item.style.display = block === "all" || item.dataset.block === block ? "block" : "none";
+        });
+      });
+    });
+  </script>
+</body>
+</html>
